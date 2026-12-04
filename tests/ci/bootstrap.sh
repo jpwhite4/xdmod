@@ -91,6 +91,7 @@ then
 
     copy_template_httpd_conf
     ~/bin/services start
+    mariadb-admin -u root password ''
     mysql -e "CREATE USER 'root'@'gateway' IDENTIFIED BY '';
     GRANT ALL PRIVILEGES ON *.* TO 'root'@'gateway' WITH GRANT OPTION;
     FLUSH PRIVILEGES;"
