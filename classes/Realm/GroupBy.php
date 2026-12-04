@@ -1101,8 +1101,10 @@ class GroupBy extends \CCR\Loggable implements iGroupBy
 
     protected function verifyAndReplaceTableAlias($formula, \DataWarehouse\Query\iQuery $query, $alias)
     {
+
         $formula = $this->realm->getVariableStore()->substitute($formula);
         if ( $this->isAggregationUnit && 'none' == $this->id ) {
+        error_log("verifyAndReplaceTableAlias for {$formula} -> Field with alias {$alias}");
             return new Field($formula, $alias);
         }
 
@@ -1110,6 +1112,7 @@ class GroupBy extends \CCR\Loggable implements iGroupBy
         if ( 0 === preg_match_all('/([a-zA-Z0-9$_]+\.)?([a-zA-Z0-9$_]+\.[a-zA-Z0-9$_]+)/', $formula, $matches, PREG_SET_ORDER) ) {
             // The formula did not contain an aliased column name, assume that it is only a column
             // name and add our table alias.
+        error_log("verifyAndReplaceTableAlias for {$formula} -> TableField");
             return new TableField($this->isAggregationUnit ? $query->getDateTable() : $this->attributeTableObj, $formula, $alias);
         }
 
@@ -1136,18 +1139,27 @@ class GroupBy extends \CCR\Loggable implements iGroupBy
                     );
                 }
             }
-            // Replace the table alias with the actual table name
-            $formula = str_replace(
-                $match[2],
-                sprintf(
-                    "%s.%s",
-                    ( $this->isAggregationUnit ? $query->getDateTable()->getAlias() : $this->attributeTableName ),
-                    $column
-                ),
-                $formula
-            );
+
+	    if ($formula == "{$tableAlias}.{$column}") {
+		    # This is a plain table.column specifier
+        error_log("verifyAndReplaceTableAlias for {$formula} -> TableField after matches");
+		    return new TableField($this->isAggregationUnit ? $query->getDateTable() : $this->attributeTableObj, $column, $alias);
+	    }
+	    else {
+		    // Replace the table alias with the actual table name
+		    $formula = str_replace(
+			    $match[2],
+			    sprintf(
+				    "%s.%s",
+				    ( $this->isAggregationUnit ? $query->getDateTable()->getAlias() : $this->attributeTableName ),
+				    $column
+			    ),
+			    $formula
+		    );
+	    }
         }
 
+        error_log("verifyAndReplaceTableAlias for {$formula} -> Field after matches");
         return new Field($formula, $alias);
     }
 
